@@ -16,7 +16,11 @@ public class MixinEventFactory {
     @Inject(method = "gatherCapabilities(Lnet/minecraft/item/ItemStack;Lnet/minecraftforge/common/capabilities/ICapabilityProvider;)Lnet/minecraftforge/common/capabilities/CapabilityDispatcher;", at = @At("RETURN"))
     private static void redirectBaubleCap(ItemStack stack, ICapabilityProvider parent, CallbackInfoReturnable<CapabilityDispatcher> cir) {
         CapabilityDispatcher caps = cir.getReturnValue();
-        if (caps != null) {
+        // Guard the cast: if the companion MixinCapability ever fails to apply
+        // (for example on a launcher that rewrote CapabilityDispatcher), an
+        // unguarded cast crashes every launch with ClassCastException instead
+        // of just skipping the bauble patch.
+        if (caps != null && ((Object) caps) instanceof ICapabilityModifiable) {
             ((ICapabilityModifiable) (Object) caps).patch(stack);
         }
     }
